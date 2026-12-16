@@ -1,4 +1,6 @@
-# Forex Research Lab
+# forex-research-lab
+
+An educational FX research dashboard for historical currency data, CSV cleaning, strategy backtesting with spread and slippage assumptions, performance analytics, and paper trading. Simulation only; no broker connections or live order execution.
 
 A separate, local-first educational FX research dashboard inspired by the dashboard and research workflow of [Market LAB](https://github.com/heysanjeevv/market-lab). It is a new project; it does not modify or connect to the stock repository.
 
