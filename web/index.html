@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1017">
+  <title>Forex Research Lab</title>
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Forex Research Lab home">
+        <span class="brand-icon">ƒ</span><span><b>FOREX</b><small>RESEARCH LAB</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav active" data-tab="overview">Overview</button>
+        <button class="nav" data-tab="research">Strategy lab</button>
+        <button class="nav" data-tab="data">Data quality</button>
+        <button class="nav" data-tab="paper">Paper ledger</button>
+      </nav>
+      <div class="top-status"><span class="status-dot"></span><span>LOCAL · SIMULATION ONLY</span></div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> EDUCATIONAL MARKET RESEARCH</div>
+          <h1>Study currency markets.<br><em>Test ideas carefully.</em></h1>
+          <p>Historical FX data, transparent backtests, and a local paper ledger. Every fill is simulated.</p>
+        </div>
+        <div class="hero-tools">
+          <label class="field-label" for="pairSelect">CURRENCY PAIR</label>
+          <select id="pairSelect" aria-label="Currency pair"></select>
+          <div class="hero-actions">
+            <button class="button quiet" id="refreshBtn" title="Fetch historical daily bars">↻ Refresh history</button>
+            <button class="button primary" id="importBtn">＋ Import CSV</button>
+            <input id="csvFile" type="file" accept=".csv,text/csv" hidden>
+          </div>
+        </div>
+      </section>
+
+      <div class="notice"><span class="notice-icon">i</span><div><b>Learning and simulation only.</b> This app has no live quotes, broker accounts, order execution, deposits, leverage controls, or real-money signals. Historical results are not predictions.</div></div>
+
+      <section class="view active" id="view-overview">
+        <div class="section-head"><div><div class="eyebrow">MARKET SNAPSHOT</div><h2>Pair overview</h2></div><span class="source-pill" id="sourcePill">Loading data…</span></div>
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-label">LATEST CLOSE</div><div class="stat-value" id="latestClose">—</div><div class="stat-foot" id="latestDate">Waiting for bars</div></article>
+          <article class="stat-card"><div class="stat-label">DAILY MOVE</div><div class="stat-value" id="dailyMove">—</div><div class="stat-foot">vs previous available close</div></article>
+          <article class="stat-card"><div class="stat-label">HISTORY LOADED</div><div class="stat-value" id="barCount">—</div><div class="stat-foot">clean daily OHLC bars</div></article>
+          <article class="stat-card accent-card"><div class="stat-label">PIP SIZE</div><div class="stat-value" id="pipSize">—</div><div class="stat-foot">pair-specific quote increment</div></article>
+        </div>
+
+        <div class="content-grid overview-grid">
+          <article class="panel chart-panel">
+            <div class="panel-head"><div><div class="eyebrow">HISTORICAL DAILY BARS</div><h3 id="chartTitle">EUR/USD</h3></div><div class="chart-tools"><span class="legend"><i></i> up day <i class="down-dot"></i> down day</span><select id="rangeSelect" aria-label="Chart date range"><option value="90">3 months</option><option value="252">1 year</option><option value="all">All history</option></select></div></div>
+            <div class="chart-wrap" id="priceChart"><div class="chart-empty">Loading daily bars…</div></div>
+            <div class="chart-foot"><span id="chartRange">—</span><span>Daily OHLC · no intraday feed</span></div>
+          </article>
+          <article class="panel pair-panel"><div class="panel-head"><div><div class="eyebrow">WATCHLIST</div><h3>Currency pairs</h3></div><span class="tiny-tag">HISTORICAL</span></div><div id="pairList" class="pair-list"></div><p class="muted-note">Pair rows load public daily history on selection. Weekend gaps are expected.</p></article>
+        </div>
+
+        <div class="section-head lower-head"><div><div class="eyebrow">RESEARCH WORKFLOW</div><h2>Explore the lab</h2></div></div>
+        <div class="workflow-grid">
+          <button class="workflow-card" data-goto="research"><span class="workflow-icon">↗</span><span><b>Strategy experiments</b><small>Compare rule sets and cost assumptions on historical bars.</small></span><span class="arrow">→</span></button>
+          <button class="workflow-card" data-goto="data"><span class="workflow-icon">⌁</span><span><b>Data cleaning</b><small>Review skipped rows, duplicates, and long date gaps.</small></span><span class="arrow">→</span></button>
+          <button class="workflow-card" data-goto="paper"><span class="workflow-icon">▤</span><span><b>Paper ledger</b><small>Record simulated entries and exits locally.</small></span><span class="arrow">→</span></button>
+        </div>
+      </section>
+
+      <section class="view" id="view-research">
+        <div class="section-head"><div><div class="eyebrow">HISTORICAL RULE STUDY</div><h2>Strategy lab</h2><p class="section-sub">Signals are evaluated at daily close and filled at the next daily open. Spread and slippage are charged on every round trip.</p></div><span class="tiny-tag">NO LIVE SIGNALS</span></div>
+        <div class="content-grid research-grid">
+          <article class="panel controls-panel">
+            <div class="panel-head"><div><div class="eyebrow">EXPERIMENT SETUP</div><h3>Rules & costs</h3></div></div>
+            <label class="control-label" for="strategySelect">Strategy rule</label>
+            <select id="strategySelect"><option value="ema_cross">EMA crossover</option><option value="rsi_reversion">RSI reversion</option><option value="donchian">Donchian breakout</option></select>
+            <div id="param-ema_cross" class="param-grid">
+              <label>Fast EMA<input id="fastParam" type="number" min="2" max="100" value="20"></label>
+              <label>Slow EMA<input id="slowParam" type="number" min="3" max="250" value="50"></label>
+            </div>
+            <div id="param-rsi_reversion" class="param-grid hidden">
+              <label>RSI period<input id="rsiPeriod" type="number" min="3" max="50" value="14"></label>
+              <label>Lower threshold<input id="rsiLower" type="number" min="5" max="45" value="30"></label>
+              <label>Upper threshold<input id="rsiUpper" type="number" min="55" max="95" value="70"></label>
+              <label>Exit level<input id="rsiExit" type="number" min="10" max="90" value="50"></label>
+            </div>
+            <div id="param-donchian" class="param-grid hidden">
+              <label>Entry window<input id="donEntry" type="number" min="5" max="100" value="20"></label>
+              <label>Exit window<input id="donExit" type="number" min="2" max="99" value="10"></label>
+            </div>
+            <div class="cost-box"><div class="cost-title">TRANSACTION COST ASSUMPTIONS <span>illustrative · editable</span></div>
+              <div class="param-grid cost-grid"><label>Spread<input id="spreadInput" type="number" min="0" max="20" step="0.1" value="1.2"><small>pips, round trip</small></label><label>Slippage<input id="slippageInput" type="number" min="0" max="20" step="0.1" value="0.2"><small>pips per side</small></label></div>
+            </div>
+            <button class="button primary run-button" id="runBacktest">Run historical experiment <span>→</span></button>
+            <p class="micro-note">Starting spreads are illustrative estimates for major pairs, not broker quotes. Adjust them for your research context. Financing, commissions, and market impact beyond the slippage input are omitted.</p>
+          </article>
+          <article class="panel result-panel">
+            <div class="panel-head"><div><div class="eyebrow">RESULTS · <span id="resultPair">EURUSD</span></div><h3 id="resultName">No experiment yet</h3></div><span class="result-status" id="resultStatus">READY</span></div>
+            <div class="metric-grid" id="metricGrid"><div class="metric-placeholder">Choose assumptions and run a historical experiment.</div></div>
+            <div class="equity-title"><span>Closed trade equity</span><span>cumulative pips after costs</span></div>
+            <div class="equity-chart" id="equityChart"><div class="chart-empty small">Results will appear here.</div></div>
+            <div class="assumptions" id="assumptions">No result yet. Backtests are sensitive to data quality, costs, and rule choices.</div>
+          </article>
+        </div>
+        <article class="panel trades-panel"><div class="panel-head"><div><div class="eyebrow">SIMULATED TRADE LOG</div><h3>Recent closed trades</h3></div><span class="tiny-tag" id="tradeCount">0 TRADES</span></div><div class="table-scroll"><table><thead><tr><th>Side</th><th>Entry</th><th>Exit</th><th>Entry mid</th><th>Exit mid</th><th>Gross</th><th>Costs</th><th>Net</th><th>Hold</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9" class="empty-row">Run an experiment to populate this log.</td></tr></tbody></table></div></article>
+      </section>
+
+      <section class="view" id="view-data">
+        <div class="section-head"><div><div class="eyebrow">DATA HYGIENE</div><h2>Data quality</h2><p class="section-sub">Data is sorted, duplicate dates are removed, and invalid OHLC rows are skipped. Missing dates are never filled in.</p></div><button class="button quiet" data-goto="overview">← Back to overview</button></div>
+        <div class="quality-grid">
+          <article class="panel quality-main"><div class="panel-head"><div><div class="eyebrow">CURRENT PAIR</div><h3 id="qualityPair">EURUSD</h3></div><span class="source-pill" id="qualitySource">—</span></div><div class="quality-stats" id="qualityStats"></div><div class="quality-note" id="qualityNote">Load history or import a CSV to see its cleaning report.</div></article>
+          <article class="panel import-panel"><div class="eyebrow">BRING YOUR OWN HISTORY</div><h3>Import a CSV</h3><p>Use columns <code>date, open, high, low, close</code>. A <code>volume</code> column is optional. Invalid rows are skipped and reported.</p><button class="button primary" id="importBtn2">Choose CSV file</button><ul><li>Daily bars are recommended.</li><li>Dates must use YYYY-MM-DD.</li><li>Imported data is saved locally in this project’s data folder.</li></ul></article>
+        </div>
+        <article class="panel gaps-panel"><div class="panel-head"><div><div class="eyebrow">CALENDAR CHECK</div><h3>Long date gaps</h3></div><span class="tiny-tag">WEEKEND GAPS EXPECTED</span></div><div class="table-scroll"><table><thead><tr><th>From</th><th>To</th><th>Calendar days</th><th>Review</th></tr></thead><tbody id="gapRows"><tr><td colspan="4" class="empty-row">No long gaps flagged.</td></tr></tbody></table></div></article>
+      </section>
+
+      <section class="view" id="view-paper">
+        <div class="section-head"><div><div class="eyebrow">LOCAL SIMULATION JOURNAL</div><h2>Paper ledger</h2><p class="section-sub">Entries use the latest loaded historical daily close and a fixed educational unit size. There are no live fills.</p></div><span class="tiny-tag">10,000 DEMO UNITS · FIXED</span></div>
+        <div class="content-grid paper-grid">
+          <article class="panel paper-create"><div class="eyebrow">RECORD A SIMULATED ENTRY</div><h3 id="paperPairTitle">EURUSD · latest historical close</h3><div class="paper-price" id="paperPrice">—</div><div class="paper-date" id="paperDate">Load historical bars first</div><div class="paper-costs" id="paperCostText">Spread and slippage from Strategy Lab assumptions.</div><div class="paper-actions"><button class="button paper-long" id="paperLong">Record simulated long</button><button class="button paper-short" id="paperShort">Record simulated short</button></div><p class="micro-note">This creates a local journal entry only. Closing uses the latest loaded historical close. Repeated closes on the same bar produce no price movement, after costs.</p></article>
+          <article class="panel ledger-summary"><div class="eyebrow">JOURNAL TOTALS</div><h3>Learning record</h3><div id="ledgerStats" class="ledger-stats"></div><div class="ledger-message">Paper records are stored on this computer in <code>data/paper_ledger.json</code>.</div></article>
+        </div>
+        <article class="panel ledger-panel"><div class="panel-head"><div><div class="eyebrow">SIMULATED HISTORY</div><h3>Paper entries and exits</h3></div><span class="tiny-tag">LOCAL ONLY</span></div><div class="table-scroll"><table><thead><tr><th>Pair</th><th>Side</th><th>Entry date</th><th>Exit date</th><th>Entry fill</th><th>Exit fill</th><th>Net pips</th><th>Quote P&amp;L*</th><th>Status</th><th></th></tr></thead><tbody id="ledgerRows"><tr><td colspan="10" class="empty-row">No paper records yet.</td></tr></tbody></table></div><p class="table-foot">*For a fixed 10,000-unit educational position. Quote P&amp;L is a simulation value, not account equity.</p></article>
+      </section>
+    </main>
+    <footer><span>FOREX RESEARCH LAB <i>•</i> EDUCATIONAL USE ONLY</span><span>Historical market study · Local paper simulation</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/web/app.js"></script>
+</body>
+</html>
+
