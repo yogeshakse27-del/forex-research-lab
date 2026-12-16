@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from forex import analytics, data, paper
+from forex import analytics, data, insights, paper
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -24,6 +25,19 @@ def get_pair(pair, refresh=False):
     dataset = data.load_pair(pair, refresh=refresh)
     _CACHE[pair] = dataset
     return dataset
+
+
+def cached_datasets():
+    datasets = {}
+    for pair in data.PAIRS:
+        if pair in _CACHE:
+            datasets[pair] = _CACHE[pair]
+            continue
+        cached = data.read_cached(pair)
+        if cached:
+            _CACHE[pair] = cached
+            datasets[pair] = cached
+    return datasets
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -59,11 +73,31 @@ class Handler(BaseHTTPRequestHandler):
                                    "cached_pairs": cached_pairs, "broker_connections": False, "live_execution": False})
             if parsed.path == "/api/pairs":
                 return self._json({"pairs": data.PAIRS, "pip_sizes": {p: data.pip_size(p) for p in data.PAIRS},
+                                   "pair_names": {p: f"{data.CURRENCY_NAMES[p[:3]]} / {data.CURRENCY_NAMES[p[3:]]}" for p in data.PAIRS},
+                                   "core_pairs": data.CORE_PAIRS,
+                                   "currencies": data.CURRENCY_NAMES,
                                    "illustrative_spreads_pips": data.ILLUSTRATIVE_SPREAD_PIPS})
+            if parsed.path == "/api/board":
+                return self._json(insights.board(cached_datasets()))
             if parsed.path == "/api/bars":
                 pair = query.get("pair", ["EURUSD"])[0]
                 ds = get_pair(pair)
-                return self._json({k: v for k, v in ds.items() if k != "fetch_note"} | ({"fetch_note": ds["fetch_note"]} if ds.get("fetch_note") else {}))
+                summary = insights.pair_summary(pair, ds["bars"], ds["source"], ds.get("synthetic", False))
+                note = insights.pair_note(pair, summary)
+                return self._json({k: v for k, v in ds.items() if k != "fetch_note"} |
+                                   {"summary": summary, "note": note, "layers": insights.chart_layers(ds["bars"])} |
+                                   ({"fetch_note": ds["fetch_note"]} if ds.get("fetch_note") else {}))
+            if parsed.path == "/api/replay":
+                pair = data.valid_pair(query.get("pair", ["EURUSD"])[0])
+                ds = get_pair(pair)
+                bars = ds["bars"]
+                if not bars:
+                    return self._error("No bars are available for replay.")
+                index = max(0, min(len(bars) - 1, int(query.get("index", [str(len(bars)-1)])[0])))
+                return self._json({"pair": pair, "index": index, "total": len(bars), "bar": bars[index],
+                                   "previous": bars[index - 1] if index else None,
+                                   "next": bars[index + 1] if index + 1 < len(bars) else None,
+                                   "source": ds["source"], "synthetic": bool(ds.get("synthetic"))})
             if parsed.path == "/api/paper":
                 return self._json({"trades": paper.list_trades(), "fixed_units": paper.PAPER_UNITS})
             if parsed.path == "/":
@@ -99,6 +133,23 @@ class Handler(BaseHTTPRequestHandler):
                 pair = data.valid_pair(body.get("pair", "EURUSD"))
                 ds = get_pair(pair, refresh=True)
                 return self._json(ds)
+            if parsed.path == "/api/board/load":
+                requested = body.get("pairs") or data.CORE_PAIRS
+                pairs = list(dict.fromkeys(data.valid_pair(p) for p in requested))
+                if len(pairs) > len(data.PAIRS) or any(p not in data.PAIRS for p in pairs):
+                    return self._error("Choose pairs from the built-in major/cross universe.")
+                outcomes = {}
+                with ThreadPoolExecutor(max_workers=3) as pool:
+                    futures = {pool.submit(get_pair, pair): pair for pair in pairs}
+                    for future in as_completed(futures):
+                        pair = futures[future]
+                        try:
+                            ds = future.result()
+                            outcomes[pair] = {"ok": True, "source": ds["source"], "bars": len(ds["bars"]),
+                                              "synthetic": bool(ds.get("synthetic"))}
+                        except Exception as e:
+                            outcomes[pair] = {"ok": False, "error": str(e)}
+                return self._json({"loaded": outcomes, "board": insights.board(cached_datasets())})
             if parsed.path == "/api/import":
                 pair = data.valid_pair(body.get("pair", "EURUSD"))
                 ds = data.import_csv(pair, body.get("csv", ""))
@@ -113,6 +164,20 @@ class Handler(BaseHTTPRequestHandler):
                 result["data_source"] = ds["source"]
                 result["synthetic_data"] = bool(ds.get("synthetic"))
                 return self._json(result)
+            if parsed.path == "/api/compare":
+                pair = data.valid_pair(body.get("pair", "EURUSD"))
+                ds = get_pair(pair)
+                spread = body.get("spread_pips", data.ILLUSTRATIVE_SPREAD_PIPS.get(pair, 2.5))
+                slip = body.get("slippage_pips", 0.2)
+                plans = [("ema_cross", {"fast": 20, "slow": 50}), ("rsi_reversion", {"period": 14, "lower": 30, "upper": 70, "exit": 50}),
+                         ("donchian", {"entry": 20, "exit": 10})]
+                comparisons = []
+                for strategy, params in plans:
+                    result = analytics.run_backtest(pair, ds["bars"], strategy, params, spread, slip)
+                    comparisons.append({"strategy": result["strategy_label"], **result["metrics"]})
+                return self._json({"pair": pair, "source": ds["source"], "synthetic": bool(ds.get("synthetic")),
+                                   "comparisons": comparisons,
+                                   "notice": "Side-by-side historical rule comparison after the same estimated costs; not a prediction."})
             if parsed.path == "/api/paper/open":
                 pair = data.valid_pair(body.get("pair", "EURUSD"))
                 ds = get_pair(pair)

@@ -17,10 +17,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 BARS_DIR = DATA_DIR / "bars"
-PAIRS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURJPY"]
-YAHOO_SYMBOLS = {p: p[:3] + p[3:] + "=X" for p in PAIRS}
-ILLUSTRATIVE_SPREAD_PIPS = {"EURUSD": 1.2, "GBPUSD": 1.6, "USDJPY": 1.3, "AUDUSD": 1.5,
-                            "USDCAD": 1.8, "USDCHF": 1.8, "NZDUSD": 2.0, "EURJPY": 2.0}
+PAIRS = ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDJPY", "USDCAD", "USDCHF",
+         "EURGBP", "EURJPY", "EURCHF", "EURCAD", "EURAUD", "EURNZD",
+         "GBPJPY", "GBPCHF", "GBPCAD", "GBPAUD", "GBPNZD",
+         "AUDJPY", "AUDCHF", "AUDCAD", "AUDNZD",
+         "CADJPY", "CADCHF", "CHFJPY", "NZDJPY", "NZDCHF", "NZDCAD"]
+CURRENCY_NAMES = {"USD": "US dollar", "EUR": "Euro", "GBP": "Pound sterling", "JPY": "Japanese yen",
+                  "CHF": "Swiss franc", "CAD": "Canadian dollar", "AUD": "Australian dollar", "NZD": "New Zealand dollar"}
+YAHOO_SYMBOLS = {p: p + "=X" for p in PAIRS}
+_CORE_SPREADS = {"EURUSD": 1.2, "GBPUSD": 1.6, "AUDUSD": 1.5, "NZDUSD": 2.0,
+                 "USDJPY": 1.3, "USDCAD": 1.8, "USDCHF": 1.8, "EURJPY": 2.0}
+CORE_PAIRS = list(_CORE_SPREADS)
+ILLUSTRATIVE_SPREAD_PIPS = {p: _CORE_SPREADS.get(p, 2.5) for p in PAIRS}
 
 
 def valid_pair(pair: str) -> str:
@@ -161,8 +169,14 @@ def demo_bars(pair, count=420):
     pair = valid_pair(pair)
     seed = sum((i + 1) * ord(c) for i, c in enumerate(pair))
     rng = random.Random(seed)
-    price = {"USDJPY": 148.0, "EURJPY": 160.0, "GBPUSD": 1.27, "AUDUSD": 0.66, "USDCAD": 1.36,
-             "USDCHF": 0.89, "NZDUSD": 0.61}.get(pair, 1.08)
+    demo_prices = {"EURUSD": 1.08, "GBPUSD": 1.27, "AUDUSD": 0.66, "NZDUSD": 0.61,
+                   "USDJPY": 148.0, "USDCAD": 1.36, "USDCHF": 0.89, "EURGBP": 0.85,
+                   "EURJPY": 160.0, "EURCHF": 0.95, "EURCAD": 1.47, "EURAUD": 1.63,
+                   "EURNZD": 1.80, "GBPJPY": 188.0, "GBPCHF": 1.12, "GBPCAD": 1.73,
+                   "GBPAUD": 1.92, "GBPNZD": 2.12, "AUDJPY": 99.0, "AUDCHF": 0.58,
+                   "AUDCAD": 0.90, "AUDNZD": 1.08, "CADJPY": 109.0, "CADCHF": 0.65,
+                   "CHFJPY": 175.0, "NZDJPY": 90.0, "NZDCHF": 0.55, "NZDCAD": 0.84}
+    price = demo_prices.get(pair, 1.08)
     bars = []
     day = date.today() - timedelta(days=count * 1.45)
     while len(bars) < count:

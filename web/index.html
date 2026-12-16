@@ -14,8 +14,10 @@
         <span class="brand-icon">ƒ</span><span><b>FOREX</b><small>RESEARCH LAB</small></span>
       </a>
       <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav active" data-tab="overview">Overview</button>
+        <button class="nav active" data-tab="board">FX Board</button>
+        <button class="nav" data-tab="overview">Pair Explorer</button>
         <button class="nav" data-tab="research">Strategy lab</button>
+        <button class="nav" data-tab="replay">Replay</button>
         <button class="nav" data-tab="data">Data quality</button>
         <button class="nav" data-tab="paper">Paper ledger</button>
       </nav>
@@ -42,8 +44,18 @@
 
       <div class="notice"><span class="notice-icon">i</span><div><b>Learning and simulation only.</b> This app has no live quotes, broker accounts, order execution, deposits, leverage controls, or real-money signals. Historical results are not predictions.</div></div>
 
-      <section class="view active" id="view-overview">
-        <div class="section-head"><div><div class="eyebrow">MARKET SNAPSHOT</div><h2>Pair overview</h2></div><span class="source-pill" id="sourcePill">Loading data…</span></div>
+      <section class="view active" id="view-board">
+        <div class="section-head"><div><div class="eyebrow">HISTORICAL MARKET MAP</div><h2>FX Board</h2><p class="section-sub">A snapshot of locally loaded completed daily bars. Load the core majors or the full major/cross universe to build the board.</p></div><div class="board-actions"><button class="button quiet" id="loadMajorsBtn">Load core pairs</button><button class="button primary" id="loadAllPairsBtn">Load all 28 pairs</button></div></div>
+        <div class="stat-grid board-stat-grid"><article class="stat-card"><div class="stat-label">PAIRS LOADED</div><div class="stat-value" id="boardLoaded">—</div><div class="stat-foot">of 28 standard pairs</div></article><article class="stat-card"><div class="stat-label">HISTORICAL SERIES</div><div class="stat-value" id="boardHistorical">—</div><div class="stat-foot">provider or imported data</div></article><article class="stat-card"><div class="stat-label">UP / DOWN</div><div class="stat-value" id="boardBreadth">—</div><div class="stat-foot">latest daily close vs prior close</div></article><article class="stat-card accent-card"><div class="stat-label">BOARD AS OF</div><div class="stat-value board-date" id="boardAsOf">—</div><div class="stat-foot">daily historical data only</div></article></div>
+        <div class="content-grid board-grid">
+          <article class="panel"><div class="panel-head"><div><div class="eyebrow">RELATIVE CURRENCY STRENGTH</div><h3>Currency map</h3></div><span class="tiny-tag">20-DAY CHANGE CONTRIBUTIONS</span></div><div id="currencyStrength" class="strength-grid"><div class="empty-row">Load pair history to calculate relative currency movement.</div></div><p class="micro-note">Scores average each loaded pair’s 20-day move: positive for its base currency, negative for its quote currency. Partial coverage can change the ranking.</p></article>
+          <article class="panel board-movers"><div class="panel-head"><div><div class="eyebrow">PAIR MOVERS</div><h3>Recent daily range</h3></div><span class="tiny-tag">SORTED BY 1D MOVE</span></div><div class="table-scroll"><table><thead><tr><th>Pair</th><th>Last close</th><th>1D</th><th>1W</th><th>1M</th><th>20D ATR</th><th>Trend</th></tr></thead><tbody id="boardRows"><tr><td colspan="7" class="empty-row">Load core pairs or all 28 pairs to populate the board.</td></tr></tbody></table></div></article>
+        </div>
+        <div class="workflow-grid board-links"><button class="workflow-card" data-goto="overview"><span class="workflow-icon">⌁</span><span><b>Pair Explorer</b><small>Open the selected pair’s chart, levels, and research note.</small></span><span class="arrow">→</span></button><button class="workflow-card" data-goto="replay"><span class="workflow-icon">▷</span><span><b>Historical replay</b><small>Move through completed daily bars one at a time.</small></span><span class="arrow">→</span></button><button class="workflow-card" data-goto="research"><span class="workflow-icon">↗</span><span><b>Strategy lab</b><small>Compare rule experiments after estimated costs.</small></span><span class="arrow">→</span></button></div>
+      </section>
+
+      <section class="view" id="view-overview">
+        <div class="section-head"><div><div class="eyebrow">PAIR DETAIL</div><h2>Pair Explorer</h2></div><span class="source-pill" id="sourcePill">Loading data…</span></div>
         <div class="stat-grid">
           <article class="stat-card"><div class="stat-label">LATEST CLOSE</div><div class="stat-value" id="latestClose">—</div><div class="stat-foot" id="latestDate">Waiting for bars</div></article>
           <article class="stat-card"><div class="stat-label">DAILY MOVE</div><div class="stat-value" id="dailyMove">—</div><div class="stat-foot">vs previous available close</div></article>
@@ -53,12 +65,14 @@
 
         <div class="content-grid overview-grid">
           <article class="panel chart-panel">
-            <div class="panel-head"><div><div class="eyebrow">HISTORICAL DAILY BARS</div><h3 id="chartTitle">EUR/USD</h3></div><div class="chart-tools"><span class="legend"><i></i> up day <i class="down-dot"></i> down day</span><select id="rangeSelect" aria-label="Chart date range"><option value="90">3 months</option><option value="252">1 year</option><option value="all">All history</option></select></div></div>
+            <div class="panel-head"><div><div class="eyebrow">HISTORICAL CANDLES & STRUCTURE</div><h3 id="chartTitle">EUR/USD</h3></div><div class="chart-tools"><span class="legend"><i></i> up day <i class="down-dot"></i> down day <i class="swing-dot"></i> swing pivot</span><label class="overlay-check"><input id="ema20Toggle" type="checkbox" checked> EMA20</label><label class="overlay-check"><input id="ema50Toggle" type="checkbox"> EMA50</label><select id="timeframeSelect" aria-label="Chart timeframe"><option value="1d">Daily</option><option value="1w">Weekly</option></select><select id="rangeSelect" aria-label="Chart date range"><option value="90">3 months</option><option value="252">1 year</option><option value="all">All history</option></select></div></div>
             <div class="chart-wrap" id="priceChart"><div class="chart-empty">Loading daily bars…</div></div>
-            <div class="chart-foot"><span id="chartRange">—</span><span>Daily OHLC · no intraday feed</span></div>
+            <div class="chart-foot"><span id="chartRange">—</span><span id="chartTimeframeFoot">Historical daily OHLC</span></div>
           </article>
-          <article class="panel pair-panel"><div class="panel-head"><div><div class="eyebrow">WATCHLIST</div><h3>Currency pairs</h3></div><span class="tiny-tag">HISTORICAL</span></div><div id="pairList" class="pair-list"></div><p class="muted-note">Pair rows load public daily history on selection. Weekend gaps are expected.</p></article>
+          <article class="panel pair-panel"><div class="panel-head"><div><div class="eyebrow">PAIR UNIVERSE</div><h3>Majors & crosses</h3></div><span class="tiny-tag">28 PAIRS</span></div><input id="pairFilter" class="pair-filter" type="search" placeholder="Filter pairs…" aria-label="Filter currency pairs"><div id="pairList" class="pair-list"></div><p class="muted-note">Select a pair to load its daily history. Weekend gaps are expected.</p></article>
         </div>
+
+        <div class="content-grid note-grid"><article class="panel pair-note-panel"><div class="panel-head"><div><div class="eyebrow">PAIR RESEARCH NOTE</div><h3 id="noteTitle">Base and quote context</h3></div><span class="tiny-tag">EDUCATIONAL</span></div><p id="pairConvention" class="pair-convention">A pair’s first currency is the base; the second is the quote.</p><p id="pairDrivers" class="muted-note">Load pair history to see descriptive context.</p></article><article class="panel context-panel"><div class="panel-head"><div><div class="eyebrow">HISTORICAL CONTEXT</div><h3>Trend & range</h3></div></div><div id="pairContextStats" class="context-stats"></div><p class="micro-note">These are descriptive summaries of the loaded historical series, not forecasts or trade recommendations.</p></article></div>
 
         <div class="section-head lower-head"><div><div class="eyebrow">RESEARCH WORKFLOW</div><h2>Explore the lab</h2></div></div>
         <div class="workflow-grid">
@@ -93,6 +107,7 @@
               <div class="param-grid cost-grid"><label>Spread<input id="spreadInput" type="number" min="0" max="20" step="0.1" value="1.2"><small>pips, round trip</small></label><label>Slippage<input id="slippageInput" type="number" min="0" max="20" step="0.1" value="0.2"><small>pips per side</small></label></div>
             </div>
             <button class="button primary run-button" id="runBacktest">Run historical experiment <span>→</span></button>
+            <button class="button quiet compare-button" id="compareStrategies">Compare three default rules</button>
             <p class="micro-note">Starting spreads are illustrative estimates for major pairs, not broker quotes. Adjust them for your research context. Financing, commissions, and market impact beyond the slippage input are omitted.</p>
           </article>
           <article class="panel result-panel">
@@ -104,6 +119,12 @@
           </article>
         </div>
         <article class="panel trades-panel"><div class="panel-head"><div><div class="eyebrow">SIMULATED TRADE LOG</div><h3>Recent closed trades</h3></div><span class="tiny-tag" id="tradeCount">0 TRADES</span></div><div class="table-scroll"><table><thead><tr><th>Side</th><th>Entry</th><th>Exit</th><th>Entry mid</th><th>Exit mid</th><th>Gross</th><th>Costs</th><th>Net</th><th>Hold</th></tr></thead><tbody id="tradeRows"><tr><td colspan="9" class="empty-row">Run an experiment to populate this log.</td></tr></tbody></table></div></article>
+        <article class="panel trades-panel"><div class="panel-head"><div><div class="eyebrow">SIDE-BY-SIDE STUDY</div><h3>Default strategy comparison</h3></div><span class="tiny-tag" id="compareSource">Same pair · same costs</span></div><div class="table-scroll"><table><thead><tr><th>Rule</th><th>Trades</th><th>Net pips</th><th>Win rate</th><th>Profit factor</th><th>Max drawdown</th><th>Avg / trade</th></tr></thead><tbody id="compareRows"><tr><td colspan="7" class="empty-row">Use “Compare three default rules” to fill this table.</td></tr></tbody></table></div><p class="micro-note" id="compareNotice">This comparison is a historical rule study. Similar past results do not predict future performance.</p></article>
+      </section>
+
+      <section class="view" id="view-replay">
+        <div class="section-head"><div><div class="eyebrow">HISTORICAL BAR-BY-BAR</div><h2>Pair Replay</h2><p class="section-sub">Replay completed daily candles from the loaded historical series. The replay does not generate live prices.</p></div><span class="source-pill" id="replaySource">Load a pair in the explorer</span></div>
+        <div class="content-grid replay-grid"><article class="panel replay-main"><div class="panel-head"><div><div class="eyebrow">REPLAY FRAME</div><h3 id="replayPairTitle">EUR/USD</h3></div><div class="replay-controls"><button class="button quiet" id="replayPrev" aria-label="Previous daily bar">←</button><button class="button primary" id="replayPlay">Play</button><button class="button quiet" id="replayNext" aria-label="Next daily bar">→</button><select id="replaySpeed" aria-label="Replay speed"><option value="900">1×</option><option value="450">2×</option><option value="150">5×</option></select></div></div><div class="replay-chart" id="replayChart"><div class="chart-empty">Load daily history to replay.</div></div><input id="replayRange" class="replay-range" type="range" min="0" max="0" value="0" aria-label="Choose replay bar"><div class="replay-foot"><span id="replayProgress">—</span><span>Slider covers the loaded daily history</span></div></article><article class="panel replay-bar-card"><div class="eyebrow">SELECTED DAILY BAR</div><h3 id="replayDate">—</h3><div class="ohlc-grid" id="replayOHLC"></div><p class="micro-note" id="replayDescription">Move the slider to inspect one bar at a time.</p></article></div>
       </section>
 
       <section class="view" id="view-data">
